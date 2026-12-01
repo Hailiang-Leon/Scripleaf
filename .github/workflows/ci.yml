@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS build + tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Build app bundle
+        run: ./build.sh
+
+      - name: Assert bundle
+        run: |
+          test -d build/Scripleaf.app
+          test -x build/Scripleaf.app/Contents/MacOS/Scripleaf
+          test -f build/Scripleaf.app/Contents/Resources/app/js/md.js
+          codesign -dv build/Scripleaf.app
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" \
+            build/Scripleaf.app/Contents/Info.plist
+
+      - name: Regression tests including WebKit
+        run: node test/runall.js
+        env:
+          SCRIPLEAF_APP: ${{ github.workspace }}/build/Scripleaf.app

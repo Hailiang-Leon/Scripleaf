@@ -1,0 +1,331 @@
+/* ============================================================
+ * diagram.js — Mermaid 图表渲染
+ *
+ * 设计要点：
+ *   1. 懒加载。vendor/mermaid.min.js 有 3.4 MB，解析要一两百毫秒，
+ *      只有文档里真的出现 ```mermaid 时才注入 <script>，纯文字文档零成本。
+ *   2. 不替换源码节点。mermaid 渲染完把 <svg> 插到 .blk 里、给块加
+ *      .mermaid-on 让 <pre> 隐藏。如果把 <pre> 删掉，块内那些带 data-s
+ *      的文本节点就没了，点击定位 / 选区翻译的字符偏移会整块失效。
+ *   3. 按「主题 + 源码」做缓存。编辑器每敲一个字都会重渲染整块 DOM，
+ *      缓存命中时同步贴 SVG，不会闪。
+ *   4. 渲染失败不吞异常：块上加 .mermaid-err，源码保持可见，错误信息
+ *      挂在下面，作者能直接看到问题在哪。
+ * ============================================================ */
+var _T = (typeof ScripleafI18n !== 'undefined') ? ScripleafI18n.t : function (s) { return s; };
+var Diagram = (function () {
+  'use strict';
+
+  var LIB = new URL('vendor/mermaid.min.js', window.location.href).href;
+  var STATE = { loaded: false, loading: false, failed: false, waiters: [] };
+  var cache = {};          // key: themeSig + \u0001 + src  →  svg
+  var seq = 0;
+  var busy = false;
+  var inFlight = 0;
+  var queue = [];
+  var idleWaiters = [];
+  var initedFor = '';
+
+  /* ---------- 主题 ---------- */
+
+  function lum(rgb) {
+    var m = /rgba?\(([^)]+)\)/.exec(rgb || '');
+    if (!m) return 255;
+    var p = m[1].split(',').map(function (x) { return parseFloat(x); });
+    return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+  }
+
+  function isDark() {
+    var bg = '';
+    try { bg = getComputedStyle(document.body).backgroundColor; } catch (e) {}
+    return lum(bg) < 128;
+  }
+
+  /* 主题签名：切换主题（含用户自定义 CSS）后 SVG 要重画 */
+  var MM_THEMES = ['default', 'neutral', 'forest', 'base', 'dark'];
+  var MM = { light: 'default', dark: 'dark' };
+  function setThemes(o) {
+    o = o || {};
+    var before = MM.light + '/' + MM.dark;
+    if (MM_THEMES.indexOf(o.light) >= 0) MM.light = o.light;
+    if (MM_THEMES.indexOf(o.dark) >= 0) MM.dark = o.dark;
+    return before !== MM.light + '/' + MM.dark;
+  }
+
+  function darkFlag(opt) {
+    return (opt && opt.dark != null) ? !!opt.dark : isDark();
+  }
+
+  function themeSig(opt) {
+    if (opt && opt.dark != null) {
+      return opt.dark ? ':force-dark:' + MM.dark : ':force-light:' + MM.light;
+    }
+    return (document.documentElement.getAttribute('data-theme') || '') +
+      (isDark() ? ':dark:' + MM.dark : ':light:' + MM.light);
+  }
+
+  /* ---------- 加载库 ---------- */
+
+  function ensure(cb) {
+    if (STATE.loaded) { cb(true); return; }
+    if (STATE.failed) { cb(false); return; }
+    STATE.waiters.push(cb);
+    if (STATE.loading) return;
+    STATE.loading = true;
+    var s = document.createElement('script');
+    s.src = LIB;
+    s.onload = function () {
+      STATE.loading = false;
+      STATE.loaded = !!window.mermaid;
+      if (!STATE.loaded) STATE.failed = true;
+      flushWaiters();
+    };
+    s.onerror = function () {
+      STATE.loading = false;
+      STATE.failed = true;
+      flushWaiters();
+    };
+    document.head.appendChild(s);
+  }
+
+  function flushWaiters() {
+    var w = STATE.waiters.slice();
+    STATE.waiters.length = 0;
+    w.forEach(function (fn) { try { fn(STATE.loaded); } catch (e) {} });
+  }
+
+  function initLib(opt) {
+    var m = window.mermaid;
+    if (!m) return false;
+    var sig = themeSig(opt);
+    if (initedFor === sig) return true;
+    initedFor = sig;
+    try {
+      m.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: darkFlag(opt) ? MM.dark : MM.light,
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
+        flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true },
+        sequence: { useMaxWidth: true },
+        gantt: { useMaxWidth: true }
+      });
+    } catch (e) { return false; }
+    return true;
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function blockOf(code) {
+    var el = code;
+    while (el && el.nodeType === 1 && !(el.classList && el.classList.contains('blk'))) {
+      el = el.parentNode;
+    }
+    return el && el.classList && el.classList.contains('blk') ? el : null;
+  }
+
+  function paint(code, svg) {
+    var host = blockOf(code) || (code.parentNode && code.parentNode.parentNode);
+    if (!host) return;
+    host.classList.add('mermaid-on');
+    host.classList.remove('mermaid-err');
+    var fig = null;
+    for (var i = 0; i < host.children.length; i++) {
+      if (host.children[i].classList && host.children[i].classList.contains('mermaid-fig')) {
+        fig = host.children[i]; break;
+      }
+    }
+    if (!fig) {
+      fig = document.createElement('div');
+      fig.className = 'mermaid-fig';
+      host.appendChild(fig);
+    }
+    fig.innerHTML = svg;
+    var s = fig.querySelector('svg');
+    if (s) {
+      // 只去掉 height 属性（CSS 的 height:auto 会接管）。
+      // 千万别在这里写 width/max-width —— mermaid 的 useMaxWidth 已经把
+      // 合适的 max-width 放在内联 style 里了，覆盖掉就会把小图拉满整栏。
+      s.removeAttribute('height');
+    }
+  }
+
+  function fail(code, err) {
+    var host = blockOf(code);
+    if (!host) return;
+    host.classList.remove('mermaid-on');
+    host.classList.add('mermaid-err');
+    var old = host.querySelector('.mermaid-msg');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.className = 'mermaid-msg';
+    var msg = (err && (err.str || err.message)) || String(err || _T('渲染失败'));
+    d.textContent = 'Mermaid: ' + msg.replace(/\s+/g, ' ').slice(0, 300);
+    host.appendChild(d);
+  }
+
+  function renderOne(code, opt) {
+    var sig = themeSig(opt);
+    var src = code.textContent;
+    var key = sig + '\u0001' + src;
+    if (cache[key]) { paint(code, cache[key]); return; }
+    if (!initLib(opt)) { checkIdle(); return; }
+
+    var id = 'mmd-' + (++seq);
+    var p;
+    inFlight++;
+    try {
+      p = window.mermaid.render(id, src);
+    } catch (e) {
+      inFlight--;
+      fail(code, e);
+      checkIdle();
+      return;
+    }
+    Promise.resolve(p).then(function (r) {
+      inFlight--;
+      var svg = typeof r === 'string' ? r : (r && r.svg) || '';
+      if (!svg) fail(code, new Error(_T('产出的 SVG 为空')));
+      else { cache[key] = svg; paint(code, svg); }
+      checkIdle();
+    }, function (e) {
+      inFlight--;
+      fail(code, e);
+      checkIdle();
+    });
+  }
+
+  function checkIdle() {
+    if (STATE.loading || busy || queue.length || inFlight > 0) return;
+    if (!idleWaiters.length) return;
+    var list = idleWaiters.slice();
+    idleWaiters.length = 0;
+    list.forEach(function (fn) { try { fn(); } catch (e) {} });
+  }
+
+  function drain() {
+    if (busy) return;
+    if (!queue.length) { checkIdle(); return; }
+    var item = queue.shift();
+    var code = item && item.code ? item.code : item;
+    var opt = item && item.code ? item.opt : undefined;
+    if (!initLib(opt)) { queue.length = 0; checkIdle(); return; }
+    busy = true;
+    // 一个接一个渲染：mermaid 的临时测量节点是按 id 挂在 body 上的，
+    // 并发会互相干扰
+    try { renderOne(code, opt); } catch (e) {}
+    setTimeout(function () { busy = false; drain(); }, 0);
+  }
+
+  /* 把 root 里所有未渲染的 mermaid 代码块处理掉 */
+  function renderAll(root, opt) {
+    root = root || document;
+    if (!root.querySelectorAll) return;
+    var codes = root.querySelectorAll('pre > code.language-mermaid');
+    if (!codes.length) return;
+
+    var sig = themeSig(opt);
+    var todo = [];
+    for (var i = 0; i < codes.length; i++) {
+      var code = codes[i];
+      var host = blockOf(code);
+      // 已经画好且主题没变的，跳过
+      if (host && host.querySelector('.mermaid-fig') && host.getAttribute('data-mm') === sig) continue;
+      if (host) host.setAttribute('data-mm', sig);
+      todo.push(code);
+      if (host) {
+        var oldFig = host.querySelector('.mermaid-fig');
+        if (oldFig) oldFig.remove();
+        var oldMsg = host.querySelector('.mermaid-msg');
+        if (oldMsg) oldMsg.remove();
+        host.classList.remove('mermaid-err');
+        host.classList.remove('mermaid-on');
+      }
+    }
+    if (!todo.length) return;
+
+    // 先吃缓存（同步，不闪）
+    var rest = [];
+    todo.forEach(function (code) {
+      var key = sig + '\u0001' + code.textContent;
+      if (cache[key]) paint(code, cache[key]);
+      else rest.push({ code: code, opt: opt });
+    });
+    if (!rest.length) { checkIdle(); return; }
+
+    ensure(function (ok) {
+      if (!ok) {
+        rest.forEach(function (item) { fail(item.code, new Error(_T('vendor/mermaid.min.js 未加载'))); });
+        checkIdle();
+        return;
+      }
+      queue = queue.concat(rest);
+      drain();
+    });
+  }
+
+  /* 主题切换后整篇重画 */
+  function refresh() {
+    var all = document.querySelectorAll('.blk.mermaid-on, .blk.mermaid-err');
+    for (var i = 0; i < all.length; i++) {
+      all[i].classList.remove('mermaid-on');
+      all[i].classList.remove('mermaid-err');
+      var f = all[i].querySelector('.mermaid-fig');
+      if (f) f.remove();
+      var m = all[i].querySelector('.mermaid-msg');
+      if (m) m.remove();
+      all[i].removeAttribute('data-mm');
+    }
+    initedFor = '';
+    renderAll(document);
+  }
+
+  function needsWait(root, opt) {
+    if (STATE.loading || busy || queue.length > 0 || inFlight > 0) return true;
+    root = root || document;
+    if (!root.querySelectorAll) return false;
+    var codes = root.querySelectorAll('pre > code.language-mermaid');
+    var sig = themeSig(opt);
+    for (var i = 0; i < codes.length; i++) {
+      var code = codes[i], host = blockOf(code);
+      if (host && host.getAttribute('data-mm') === sig &&
+          (host.querySelector('.mermaid-fig') || host.classList.contains('mermaid-err'))) continue;
+      var key = sig + '\u0001' + code.textContent;
+      if (!cache[key]) return true;
+    }
+    return false;
+  }
+
+  /* 导出用：把还没画完的 Mermaid 图等待渲染好后再回调 */
+  function renderWait(root) {
+    var opt = arguments[1];
+    root = root || document;
+    renderAll(root, opt);
+    if (!needsWait(root, opt)) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      idleWaiters.push(finish);
+      setTimeout(finish, 5000);
+      checkIdle();
+    });
+  }
+
+  function isMermaid(el) {
+    return !!(el && el.querySelector && el.querySelector('pre > code.language-mermaid'));
+  }
+
+  return {
+    renderAll: renderAll,
+    needsWait: needsWait,
+    renderWait: renderWait,
+    refresh: refresh,
+    isMermaid: isMermaid,
+    themeSig: themeSig,
+    setThemes: setThemes,
+    MM_THEMES: MM_THEMES,
+    _state: STATE,
+    _cache: cache
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = Diagram;

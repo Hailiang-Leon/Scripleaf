@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="leafL"><path d="M512 228 C450 282 362 340 362 452 C362 530 418 560 450 596 L450 618 L512 618 Z"/></clipPath>
+    <clipPath id="leafR"><path d="M512 228 C574 282 662 340 662 452 C662 530 606 560 574 596 L574 618 L512 618 Z"/></clipPath>
+    <clipPath id="nibR"><rect x="512" y="600" width="200" height="300"/></clipPath>
+  </defs>
+  <!-- shadow + body -->
+  <rect x="100" y="112" width="824" height="824" rx="185" fill="#000" opacity="0.18"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#F6F1E3"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#E0D7C1" stroke-width="4"/>
+  <!-- leaf, left (dark) -->
+  <g clip-path="url(#leafL)">
+    <rect x="300" y="200" width="212" height="430" fill="#2E5E39"/>
+    <path d="M300 290 C400 330 450 360 512 450 L512 200 L300 200 Z" fill="#3C7047"/>
+    <path d="M300 520 C400 470 460 520 512 560 L512 630 L300 630 Z" fill="#26502F"/>
+  </g>
+  <!-- leaf, right (light) -->
+  <g clip-path="url(#leafR)">
+    <rect x="512" y="200" width="212" height="430" fill="#64994A"/>
+    <path d="M512 260 C560 340 620 330 724 360 L724 200 L512 200 Z" fill="#7DB35E"/>
+    <path d="M512 470 C580 520 640 470 724 500 L724 630 L512 630 Z" fill="#558A3F"/>
+  </g>
+  <!-- central vein gap -->
+  <rect x="503" y="214" width="18" height="408" fill="#F6F1E3"/>
+  <!-- nib -->
+  <path id="nib" d="M452 634 L572 634 C574 662 584 686 598 702 C578 742 548 792 528 850 Q512 864 496 850 C476 792 446 742 426 702 C440 686 450 662 452 634 Z" fill="#2D2E30"/>
+  <path clip-path="url(#nibR)" d="M452 634 L572 634 C574 662 584 686 598 702 C578 742 548 792 528 850 Q512 864 496 850 C476 792 446 742 426 702 C440 686 450 662 452 634 Z" fill="#46484B"/>
+  <circle cx="512" cy="716" r="16" fill="#F6F1E3"/>
+  <rect x="508" y="716" width="8" height="140" fill="#F6F1E3"/>
+</svg>

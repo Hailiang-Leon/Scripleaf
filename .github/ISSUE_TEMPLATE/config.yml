@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Try the browser build first
+    url: https://scripleaf-web.app.workbuddy.host/?sharecode=N7ZA4BRQLF
+    about: Same editing core, no install. Useful to check whether a bug is macOS-specific.

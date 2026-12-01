@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="github">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scripleaf</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="side-hidden">
+  <div id="shell">
+    <aside id="sidebar" class="collapsed">
+      <div class="side-tabs">
+        <button class="side-tab active" data-panel="files">文件树</button>
+        <button class="side-tab" data-panel="outline">大纲</button>
+        <button class="side-tab" data-panel="links">反链</button>
+      </div>
+      <div class="side-body">
+        <div id="panel-files" class="panel active">
+          <div class="folder-head">
+            <span id="folder-name" title="未打开文件夹">未打开文件夹</span>
+            <button id="btn-open-folder" class="icon-btn" title="打开文件夹">＋</button>
+          </div>
+          <div id="tree" class="tree"></div>
+        </div>
+        <div id="panel-outline" class="panel">
+          <div class="panel-bar">
+            <input id="outline-q" class="mini-input" type="text" placeholder="筛选标题" spellcheck="false" autocomplete="off">
+          </div>
+          <div id="outline" class="outline"></div>
+        </div>
+        <div id="panel-links" class="panel">
+          <div class="panel-bar">
+            <span id="links-summary" class="links-summary">反向链接</span>
+            <button id="btn-links-refresh" class="icon-btn" type="button" title="刷新反向链接">↻</button>
+          </div>
+          <div id="backlinks" class="backlinks"></div>
+        </div>
+      </div>
+      <div class="side-foot">
+        <button id="btn-open-file" class="side-action" title="打开文件 (⌘O)">打开文件</button>
+      </div>
+      <div id="sb-resizer" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整侧边栏宽度，双击恢复默认"></div>
+    </aside>
+
+    <main id="main">
+      <div id="statusbar" class="topbar">
+        <div class="sb-left"></div>
+        <div id="sb-title" class="sb-title">
+          <span id="sb-path" class="sb-path">未命名</span><span id="sb-state" class="sb-state"></span><span class="sb-chev" aria-hidden="true">⌄</span>
+        </div>
+        <div class="sb-right">
+          <button id="sb-lock" class="sb-lock chip on" type="button" title="只读锁定模式 (⌥⌘R)" hidden>只读</button>
+          <button id="sb-count" class="sb-count chip" title="字数统计">0 字</button>
+          <button id="btn-sidebar" class="icon-btn" title="侧边栏 (⌘⇧L)">☰</button>
+        </div>
+      </div>
+      <div id="tabbar" class="tabbar" hidden>
+        <div id="tab-list" class="tab-list" role="tablist" aria-label="打开的文档"></div>
+        <button id="tab-add" class="tab-add" type="button" title="新建标签页 (⌘T)" aria-label="新建标签页">＋</button>
+      </div>
+      <div id="editor-scroll">
+        <div id="editor" class="editor" spellcheck="false"></div>
+        <pre id="source-hl" class="source-hl" aria-hidden="true" hidden></pre>
+        <textarea id="source-area" spellcheck="false" wrap="soft" autocomplete="off"></textarea>
+      </div>
+
+      <section id="split-view" class="split-view" hidden>
+        <div id="split-left" class="split-pane split-left">
+          <div class="split-bar">
+            <span class="split-tag">Markdown</span>
+            <span id="split-pos" class="split-pos">行 1 · 列 1</span>
+            <button id="split-wrap" class="split-mini on" title="软换行（关闭后显示行号，长行横向滚动）">换行</button>
+          </div>
+          <div id="split-code" class="split-code wrap">
+            <div id="split-gutter" class="split-gutter" aria-hidden="true">
+              <div id="split-gutter-inner" class="split-gutter-inner">1</div>
+            </div>
+            <textarea id="split-src" spellcheck="false" wrap="soft" autocomplete="off"
+                      autocapitalize="off" autocorrect="off"></textarea>
+          </div>
+        </div>
+
+        <div id="split-divider" class="split-divider" role="separator" aria-label="拖动调整分栏比例"></div>
+
+        <div class="split-pane split-right">
+          <div class="split-bar">
+            <span class="split-tag">预览</span>
+            <label class="split-sync" title="滚动一侧时另一侧跟随">
+              <input type="checkbox" id="split-sync" checked><span>同步滚动</span>
+            </label>
+          </div>
+          <div id="split-prev" class="split-prev">
+            <div id="split-prev-inner" class="editor"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="findbar" class="findbar" aria-hidden="true" role="search">
+    <div class="fb-row">
+      <input id="fb-q" class="fb-input" type="text" placeholder="查找" spellcheck="false" autocomplete="off">
+      <span id="fb-count" class="fb-count"></span>
+      <button id="fb-prev" class="fb-btn" title="上一个匹配 (⇧⏎)">↑</button>
+      <button id="fb-next" class="fb-btn" title="下一个匹配 (⏎)">↓</button>
+      <button id="fb-case" class="fb-btn fb-toggle" title="区分大小写">Aa</button>
+      <button id="fb-word" class="fb-btn fb-toggle" title="全词匹配">⌷</button>
+      <button id="fb-regex" class="fb-btn fb-toggle" title="正则表达式">.*</button>
+      <button id="fb-close" class="fb-btn fb-x" title="关闭 (Esc)">✕</button>
+    </div>
+    <div class="fb-row fb-row-replace" id="fb-replace-row" hidden>
+      <input id="fb-r" class="fb-input" type="text" placeholder="替换为" spellcheck="false" autocomplete="off">
+      <button id="fb-rep" class="fb-btn fb-act" title="替换当前 (⌘⏎)">替换</button>
+      <button id="fb-repall" class="fb-btn fb-act" title="全部替换 (⌘⌥⏎)">全部替换</button>
+    </div>
+  </div>
+
+  <div id="prefs" class="prefs" aria-hidden="true">
+    <div class="prefs-box" role="dialog" aria-label="偏好设置">
+      <div class="prefs-head">
+        <span>偏好设置</span>
+        <button id="prefs-close" class="fb-btn fb-x" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="prefs-main">
+        <nav id="prefs-nav" class="prefs-nav" aria-label="设置分类">
+          <button type="button" data-pane="general" class="on">通用</button>
+          <button type="button" data-pane="files">文件</button>
+          <button type="button" data-pane="appearance">外观</button>
+          <button type="button" data-pane="editor">编辑器</button>
+          <button type="button" data-pane="markdown">Markdown</button>
+          <button type="button" data-pane="image">图片</button>
+          <button type="button" data-pane="export">导出</button>
+          <button type="button" data-pane="keys">快捷键</button>
+        </nav>
+        <div class="prefs-body">
+
+          <section class="prefs-pane on" data-pane="general">
+            <div class="prefs-group">语言</div>
+            <div class="prefs-row">
+              <label for="prefs-lang">界面语言</label>
+              <select id="prefs-lang" class="prefs-select">
+                <option value="system">跟随系统</option>
+                <option value="zh" data-i18n-skip>简体中文</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">切换后重启 Scripleaf 生效</span></div>
+
+            <div class="prefs-group">启动</div>
+            <div class="prefs-row">
+              <label for="prefs-startup">启动时</label>
+              <select id="prefs-startup" class="prefs-select">
+                <option value="restore">恢复上次打开的文件</option>
+                <option value="blank">新建空白文档</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">从命令行或双击文件启动时，总是打开那个文件</span></div>
+
+            <div class="prefs-row">
+              <label for="prefs-startfocus">启动时开启专注模式</label>
+              <input id="prefs-startfocus" type="checkbox" class="prefs-check">
+              <span class="prefs-note">把光标所在段以外的内容调暗。平时用 F8 随时开关</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-starttw">启动时开启打字机模式</label>
+              <input id="prefs-starttw" type="checkbox" class="prefs-check">
+              <span class="prefs-note">让当前行始终停在屏幕中央。平时用 F9 随时开关</span>
+            </div>
+
+            <div class="prefs-group">保存</div>
+            <div class="prefs-row">
+              <label for="prefs-autosave">自动保存</label>
+              <input id="prefs-autosave" type="checkbox" class="prefs-check">
+              <span class="prefs-note">已命名的文件改动后自动写盘</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-autosave-delay">保存延迟</label>
+              <input id="prefs-autosave-delay" type="range" min="0.5" max="10" step="0.1">
+              <span id="prefs-autosave-delay-val" class="prefs-val">0.7 s</span>
+            </div>
+          </section>
+
+          <section class="prefs-pane" data-pane="files">
+            <div class="prefs-group">新建与保存</div>
+            <div class="prefs-row">
+              <label for="prefs-defext">默认扩展名</label>
+              <select id="prefs-defext" class="prefs-select">
+                <option value=".md">.md</option>
+                <option value=".markdown">.markdown</option>
+                <option value=".txt">.txt</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">保存未命名文档时，保存面板里预填的扩展名</span></div>
+
+            <div class="prefs-group">拖入文件</div>
+            <div class="prefs-row">
+              <label for="prefs-dropmd">拖入 Markdown 文件时</label>
+              <select id="prefs-dropmd" class="prefs-select">
+                <option value="link">在光标处插入链接</option>
+                <option value="open">打开这个文件</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">拖入时按住 ⌥ 做另一种；拖入图片总是插入图片</span></div>
+
+            <div class="prefs-group">最近文件</div>
+            <div class="prefs-row">
+              <label for="prefs-recent">记录最近打开的文件</label>
+              <input id="prefs-recent" type="checkbox" class="prefs-check">
+              <span class="prefs-note">关掉后不再新增记录，已有记录保留</span>
+            </div>
+
+            <div class="prefs-group">文件树</div>
+            <div class="prefs-row">
+              <label for="prefs-treesort">排序</label>
+              <select id="prefs-treesort" class="prefs-select">
+                <option value="name">按名称</option>
+                <option value="mtime">按修改时间</option>
+              </select>
+              <select id="prefs-treeorder" class="prefs-select">
+                <option value="asc">升序</option>
+                <option value="desc">降序</option>
+              </select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-treedirs">文件夹排在前面</label>
+              <input id="prefs-treedirs" type="checkbox" class="prefs-check">
+            </div>
+            <details id="prefs-files-advanced" class="prefs-advanced">
+              <summary>高级设置<span id="prefs-files-advanced-status" class="prefs-advanced-status"></span></summary>
+              <div class="prefs-group">换行与编码</div>
+              <div class="prefs-row">
+                <label for="prefs-eol">换行符</label>
+                <select id="prefs-eol" class="prefs-select">
+                  <option value="keep">保持文件原来的换行符</option>
+                  <option value="lf">一律存为 LF（macOS / Linux）</option>
+                  <option value="crlf">一律存为 CRLF（Windows）</option>
+                </select>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-eol-new">新文件换行符</label>
+                <select id="prefs-eol-new" class="prefs-select">
+                  <option value="lf">LF</option>
+                  <option value="crlf">CRLF</option>
+                </select>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-keepenc">保留原文件编码</label>
+                <input id="prefs-keepenc" type="checkbox" class="prefs-check">
+                <span class="prefs-note">打开 UTF-16、GB18030（GBK）编码的文件后，保存时仍用原编码；关掉则一律存为 UTF-8</span>
+              </div>
+
+            </details>
+          </section>
+
+          <section class="prefs-pane" data-pane="appearance">
+            <div class="prefs-group">主题</div>
+            <div class="prefs-row" id="prefs-theme-row">
+              <label for="prefs-theme">主题</label>
+              <select id="prefs-theme" class="prefs-select"></select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-follow">跟随系统</label>
+              <input id="prefs-follow" type="checkbox" class="prefs-check">
+              <span class="prefs-note">随 macOS 的浅色 / 深色外观自动切换主题</span>
+            </div>
+            <div class="prefs-row" id="prefs-light-row" hidden>
+              <label for="prefs-theme-light">浅色时用</label>
+              <select id="prefs-theme-light" class="prefs-select"></select>
+            </div>
+            <div class="prefs-row" id="prefs-dark-row" hidden>
+              <label for="prefs-theme-dark">深色时用</label>
+              <select id="prefs-theme-dark" class="prefs-select"></select>
+            </div>
+
+            <div class="prefs-group">正文</div>
+            <div class="prefs-row">
+              <label for="prefs-size">正文字号</label>
+              <input id="prefs-size" type="range" min="13" max="21" step="0.5">
+              <span id="prefs-size-val" class="prefs-val">15.5</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-width">正文宽度</label>
+              <input id="prefs-width" type="range" min="620" max="1200" step="10">
+              <span id="prefs-width-val" class="prefs-val">830</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-font">正文字体</label>
+              <select id="prefs-font" class="prefs-select"></select>
+            </div>
+            <div class="prefs-row" id="prefs-font-row">
+              <label for="prefs-font-custom">字体族</label>
+              <input id="prefs-font-custom" class="prefs-text" type="text"
+                     placeholder="'Songti SC', Georgia, serif" spellcheck="false">
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-leading">行距</label>
+              <input id="prefs-leading" type="range" min="1.3" max="2.4" step="0.02">
+              <span id="prefs-leading-val" class="prefs-val">1.72</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-bg">背景色</label>
+              <input id="prefs-bg" class="prefs-color" type="color" value="#ffffff">
+              <button id="prefs-bg-reset" class="prefs-btn" type="button">跟随主题</button>
+              <span class="prefs-note">不影响代码块与侧边栏</span>
+            </div>
+
+            <div class="prefs-group">窗口</div>
+            <div class="prefs-row">
+              <label for="prefs-zoom">视图缩放</label>
+              <input id="prefs-zoom" type="range" min="80" max="200" step="10">
+              <span id="prefs-zoom-val" class="prefs-val">100%</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-hidescroll">隐藏滚动条</label>
+              <input id="prefs-hidescroll" type="checkbox" class="prefs-check">
+              <span class="prefs-note">正文、源码与分栏不显示滚动条，仍可滚动</span>
+            </div>
+
+            <div class="prefs-group">自定义主题</div>
+            <div class="prefs-row prefs-col">
+              <span class="prefs-note">把 <code>*.css</code> 放进主题目录，重新扫描后会出现在上面的主题列表里。
+                CSS 会叠加在内置主题之上，用 <code>:root { --bg: …; --text: …; }</code>覆盖变量即可。<br>深色主题请另加 <code>color-scheme: dark;</code>，让原生窗口控件也变暗。</span>
+              <span id="prefs-themedir" class="prefs-path">—</span>
+            </div>
+            <div class="prefs-row prefs-actions">
+              <button id="prefs-openthemes" class="prefs-btn">打开主题文件夹</button>
+              <button id="prefs-reloadthemes" class="prefs-btn">重新扫描</button>
+              <button id="prefs-reset" class="prefs-btn">恢复默认</button>
+            </div>
+          </section>
+
+          <section class="prefs-pane" data-pane="editor">
+            <div class="prefs-group">输入</div>
+            <div class="prefs-row">
+              <label for="prefs-live">行内实时预览</label>
+              <input id="prefs-live" type="checkbox" class="prefs-check">
+              <span class="prefs-note">编辑时把 ** 之类的标记藏起来，光标移到那一段才露出来（代码、链接、公式、多行段落仍显示源码）</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-pair-bracket">配对括号</label>
+              <input id="prefs-pair-bracket" type="checkbox" class="prefs-check">
+              <span class="prefs-note">输入 ( [ { 时自动补上右半边</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-pair-quote">配对引号</label>
+              <input id="prefs-pair-quote" type="checkbox" class="prefs-check">
+              <span class="prefs-note">输入 " ' 时自动补上右半边</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-pair-md">配对 Markdown 符号</label>
+              <input id="prefs-pair-md" type="checkbox" class="prefs-check">
+              <span class="prefs-note">反引号、$、*、_、~、= 自动补齐</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-smart-quotes">智能引号</label>
+              <input id="prefs-smart-quotes" type="checkbox" class="prefs-check">
+              <span class="prefs-note">输入 " ' 时换成弯引号（代码里不转换）</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-smart-dashes">智能破折号</label>
+              <input id="prefs-smart-dashes" type="checkbox" class="prefs-check">
+              <span class="prefs-note">-- 换成 –，--- 换成 —，... 换成 …（代码里不转换）</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-spell">拼写检查</label>
+              <input id="prefs-spell" type="checkbox" class="prefs-check">
+              <span class="prefs-note">使用系统拼写检查（红波浪线）</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-spell-lang">拼写检查语言</label>
+              <select id="prefs-spell-lang" class="prefs-select">
+                <option value="">跟随系统</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">用于排版状态下的波浪线；正在编辑的那一块由系统按自身设置检查</span></div>
+
+            <div class="prefs-row">
+              <label for="prefs-quickinsert">@ 快速插入</label>
+              <input id="prefs-quickinsert" type="checkbox" class="prefs-check">
+              <span class="prefs-note">在行首输入 <code>@</code> 弹出标题、列表、表格、公式等菜单；Esc 关闭</span>
+            </div>
+
+            <div class="prefs-group">代码块</div>
+            <div class="prefs-row">
+              <label for="prefs-codefont">代码字体</label>
+              <input id="prefs-codefont" class="prefs-text" type="text"
+                     placeholder="'SF Mono', Menlo, monospace" spellcheck="false">
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">留空用默认等宽字体；同时作用于行内代码与源码模式</span></div>
+            <div class="prefs-row">
+              <label for="prefs-codesize">代码字号</label>
+              <select id="prefs-codesize" class="prefs-select">
+                <option value="0">自动（随正文字号）</option>
+                <option value="12">12 px</option>
+                <option value="13">13 px</option>
+                <option value="14">14 px</option>
+                <option value="15">15 px</option>
+                <option value="16">16 px</option>
+                <option value="17">17 px</option>
+                <option value="18">18 px</option>
+              </select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-codelang">默认代码块语言</label>
+              <select id="prefs-codelang" class="prefs-select">
+                <option value="">无（不指定）</option>
+                <option value="javascript">JavaScript</option>
+                <option value="typescript">TypeScript</option>
+                <option value="python">Python</option>
+                <option value="bash">Bash / Shell</option>
+                <option value="json">JSON</option>
+                <option value="html">HTML</option>
+                <option value="css">CSS</option>
+                <option value="sql">SQL</option>
+                <option value="java">Java</option>
+                <option value="c">C</option>
+                <option value="cpp">C++</option>
+                <option value="go">Go</option>
+                <option value="rust">Rust</option>
+                <option value="swift">Swift</option>
+                <option value="yaml">YAML</option>
+                <option value="markdown">Markdown</option>
+                <option value="text">纯文本</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">用「代码块」命令（⌥⌘C）新建时自动写上这个语言；已有的代码块不受影响</span></div>
+            <div class="prefs-row">
+              <label for="prefs-lineno">代码块行号</label>
+              <input id="prefs-lineno" type="checkbox" class="prefs-check">
+              <span class="prefs-note">在代码块左侧显示行号</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-codewrap">代码块自动换行</label>
+              <input id="prefs-codewrap" type="checkbox" class="prefs-check">
+              <span class="prefs-note">长行折到下一行；显示行号的代码块不折行，否则行号会对不齐</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-codeindent">缩进宽度</label>
+              <select id="prefs-codeindent" class="prefs-select">
+                <option value="2">2 个空格</option>
+                <option value="4">4 个空格</option>
+                <option value="8">8 个空格</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">代码块里按 Tab 整段缩进、自动缩进整理时使用；Python 固定 4 个空格</span></div>
+            <div class="prefs-row">
+              <label for="prefs-tabsize">制表符宽度</label>
+              <select id="prefs-tabsize" class="prefs-select">
+                <option value="2">2</option>
+                <option value="4">4</option>
+                <option value="8">8</option>
+              </select>
+            </div>
+
+            <div class="prefs-group">源码模式</div>
+            <div class="prefs-row">
+              <label for="prefs-srclineno">显示行号</label>
+              <input id="prefs-srclineno" type="checkbox" class="prefs-check">
+              <span class="prefs-note">整篇源码模式（⌘/）左侧的行号</span>
+            </div>
+
+          </section>
+
+          <section class="prefs-pane" data-pane="markdown">
+            <div class="prefs-group">语法</div>
+            <div class="prefs-row">
+              <label for="prefs-strict">严格模式</label>
+              <input id="prefs-strict" type="checkbox" class="prefs-check" aria-describedby="prefs-strict-description">
+              <span id="prefs-strict-description" class="prefs-note">按更严格的规则解析标题和列表，并暂停下方五项扩展语法。切换会改变编辑、预览和导出效果，Markdown 原文保持不变。</span>
+            </div>
+            <div id="prefs-strict-state" class="prefs-row prefs-sub" role="status" hidden>
+              <span class="prefs-note">严格模式已开启。下方设置已保留，关闭严格模式后会恢复生效。</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-ext-mark">高亮</label>
+              <input id="prefs-ext-mark" type="checkbox" class="prefs-check prefs-ext">
+              <span class="prefs-note"><code>==文字==</code></span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-ext-supsub">上标与下标</label>
+              <input id="prefs-ext-supsub" type="checkbox" class="prefs-check prefs-ext">
+              <span class="prefs-note"><code>X^2^</code>、<code>H~2~O</code></span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-ext-emoji">Emoji 短代码</label>
+              <input id="prefs-ext-emoji" type="checkbox" class="prefs-check prefs-ext">
+              <span class="prefs-note"><code>:smile:</code>，关掉后也不弹补全</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-ext-wiki">Wiki 链接</label>
+              <input id="prefs-ext-wiki" type="checkbox" class="prefs-check prefs-ext">
+              <span class="prefs-note"><code>[[笔记名]]</code>，关掉后也不弹笔记选单</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-ext-callout">Callout 提示块</label>
+              <input id="prefs-ext-callout" type="checkbox" class="prefs-check prefs-ext">
+              <span class="prefs-note"><code>&gt; [!NOTE]</code> 等五种</span>
+            </div>
+            <div class="prefs-group">换行</div>
+            <div class="prefs-row">
+              <label for="prefs-keepbreaks">保留单个换行</label>
+              <input id="prefs-keepbreaks" type="checkbox" class="prefs-check">
+              <span class="prefs-note">段落里的单个换行在编辑区照样换行；关掉则按 Markdown 规范显示成空格</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-keepbreaks-export">导出时也保留</label>
+              <input id="prefs-keepbreaks-export" type="checkbox" class="prefs-check">
+              <span class="prefs-note">用于 PDF、HTML、图片导出与打印</span>
+            </div>
+
+            <div class="prefs-group">公式</div>
+            <div class="prefs-row">
+              <label for="prefs-math-inline">行内公式</label>
+              <input id="prefs-math-inline" type="checkbox" class="prefs-check">
+              <span class="prefs-note"><code>$E=mc^2$</code>；关掉后 <code>$</code> 按普通字符显示（块级 <code>$$</code> 不受影响）</span>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-math-number">公式编号</label>
+              <select id="prefs-math-number" class="prefs-select">
+                <option value="none">不自动编号</option>
+                <option value="all">给所有块级公式编号</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">已经写了 <code>\tag{…}</code> 的公式保留自己的编号、不参与计数；用于编辑区、PDF 与 HTML 导出</span></div>
+
+            <div class="prefs-group">新建列表</div>
+            <div class="prefs-row">
+              <label for="prefs-bullet">无序列表符号</label>
+              <select id="prefs-bullet" class="prefs-select">
+                <option value="-">-</option>
+                <option value="*">*</option>
+                <option value="+">+</option>
+              </select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-oldelim">有序列表分隔符</label>
+              <select id="prefs-oldelim" class="prefs-select">
+                <option value=".">1.</option>
+                <option value=")">1)</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">只用于菜单或快捷键新建的列表，不改写文档里已有的列表</span></div>
+
+            <div class="prefs-group">图表</div>
+            <div class="prefs-row">
+              <label for="prefs-mm-light">Mermaid 浅色</label>
+              <select id="prefs-mm-light" class="prefs-select prefs-mm"></select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-mm-dark">Mermaid 深色</label>
+              <select id="prefs-mm-dark" class="prefs-select prefs-mm"></select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">分别用于浅色主题与深色主题（如 Night）</span></div>
+          </section>
+
+          <section class="prefs-pane" data-pane="image">
+            <div class="prefs-group">插入图片</div>
+            <div class="prefs-row">
+              <label for="prefs-imginsert">插入本地图片时</label>
+              <select id="prefs-imginsert" class="prefs-select">
+                <option value="copy">复制到图片文件夹</option>
+                <option value="path">保留原路径，不复制</option>
+              </select>
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">用于「插入图片」（⌃⌘I）；粘贴和拖入的截图没有原文件，总是存进图片文件夹</span></div>
+            <div class="prefs-row">
+              <label for="prefs-imgdir">图片文件夹</label>
+              <input id="prefs-imgdir" class="prefs-text" type="text" placeholder="assets" spellcheck="false">
+            </div>
+            <div class="prefs-row prefs-sub"><span class="prefs-note">相对于文档所在的文件夹，例如 assets。</span></div>
+
+            <div class="prefs-group">显示</div>
+            <div class="prefs-row">
+              <label for="prefs-imgcenter">图片居中</label>
+              <input id="prefs-imgcenter" type="checkbox" class="prefs-check">
+              <span class="prefs-note">独立成段的图片水平居中显示</span>
+            </div>
+
+            <details id="prefs-image-advanced" class="prefs-advanced">
+              <summary>高级设置<span id="prefs-image-advanced-status" class="prefs-advanced-status"></span></summary>
+              <div class="prefs-group">路径与兼容性</div>
+              <div class="prefs-row">
+                <label for="prefs-imgrel">优先使用相对路径</label>
+                <input id="prefs-imgrel" type="checkbox" class="prefs-check">
+                <span class="prefs-note">关掉后新插入的图片写绝对路径</span>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-img-dotslash">相对路径加 ./</label>
+                <input id="prefs-img-dotslash" type="checkbox" class="prefs-check">
+                <span class="prefs-note">写成 <code>./assets/a.png</code>；部分静态站点生成器需要，其它工具可能不认</span>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-img-escape">自动转义图片路径</label>
+                <input id="prefs-img-escape" type="checkbox" class="prefs-check">
+                <span class="prefs-note">空格、中文等字符转成 <code>%XX</code></span>
+              </div>
+
+              <div class="prefs-row prefs-col"><span class="prefs-note">图片文件夹支持 ${filename}（文档名），例如 ./${filename}.assets。文档属性中设置了 typora-copy-images-to 时，优先使用该文档的设置。</span></div>
+
+              <div class="prefs-group">上传</div>
+              <div class="prefs-row">
+                <label for="prefs-imgupload">上传服务</label>
+                <select id="prefs-imgupload" class="prefs-select">
+                  <option value="off">不上传</option>
+                  <option value="cmd">自定义命令</option>
+                </select>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-imgupload-cmd">命令</label>
+                <input id="prefs-imgupload-cmd" class="prefs-text" type="text" placeholder="/opt/homebrew/bin/picgo upload" spellcheck="false">
+                <button id="prefs-imgupload-test" class="prefs-btn" type="button">测试上传</button>
+              </div>
+              <div class="prefs-row prefs-sub"><span class="prefs-note">粘贴、拖入、插入图片后，图片路径会接在命令末尾（也可用 <code>${filepath}</code> 指定位置）；
+                命令把图片地址逐行打印出来，Scripleaf 就把本地引用换成这些地址。兼容 PicGo、PicList、upgit 等。上传失败时保留本地图片</span></div>
+
+            </details>
+          </section>
+
+          <section class="prefs-pane" data-pane="export">
+            <div class="prefs-group">导出位置</div>
+            <div class="prefs-row">
+              <label for="prefs-export-dir">保存面板打开在</label>
+              <select id="prefs-export-dir" class="prefs-select">
+                <option value="last">上次使用的位置</option>
+                <option value="doc">当前文档所在的文件夹</option>
+              </select>
+            </div>
+            <div class="prefs-row">
+              <label for="prefs-after-export">导出之后</label>
+              <select id="prefs-after-export" class="prefs-select">
+                <option value="none">不做什么</option>
+                <option value="reveal">在 Finder 中显示</option>
+                <option value="open">用默认应用打开</option>
+              </select>
+            </div>
+
+            <div class="prefs-group">PDF 与 HTML</div>
+            <div class="prefs-row">
+              <label for="prefs-pdflight">深色主题自动转浅色（白底打印）</label>
+              <input id="prefs-pdflight" type="checkbox" class="prefs-check">
+              <span class="prefs-note">使用 Night / Gothic 等深色主题时，导出 PDF 与直接打印自动切为白底黑字</span>
+            </div>
+            <div class="prefs-row prefs-actions">
+              <button id="prefs-pdfopts" class="prefs-btn" type="button">PDF 选项…</button>
+              <button id="prefs-htmlopts" class="prefs-btn" type="button">HTML 选项…</button>
+            </div>
+
+            <details id="prefs-export-advanced" class="prefs-advanced">
+              <summary>高级设置<span id="prefs-export-advanced-status" class="prefs-advanced-status"></span></summary>
+              <div class="prefs-group">图片导出</div>
+              <div class="prefs-row">
+                <label for="prefs-imgexp-width">宽度</label>
+                <select id="prefs-imgexp-width" class="prefs-select">
+                  <option value="0">与当前窗口一样宽</option>
+                  <option value="640">640 px</option>
+                  <option value="800">800 px</option>
+                  <option value="1024">1024 px</option>
+                  <option value="1280">1280 px</option>
+                </select>
+              </div>
+              <div class="prefs-row">
+                <label for="prefs-imgexp-quality">JPEG 画质</label>
+                <select id="prefs-imgexp-quality" class="prefs-select">
+                  <option value="0.7">中</option>
+                  <option value="0.85">高</option>
+                  <option value="0.92">很高（默认）</option>
+                  <option value="1">最佳</option>
+                </select>
+              </div>
+
+              <div class="prefs-group">自定义导出命令</div>
+              <div class="prefs-row prefs-col">
+                <span class="prefs-note">命令交给 <code>/bin/sh</code> 执行，可用占位符：
+                  <code>{src}</code> 当前文档（临时 .md）、<code>{out}</code> 输出文件（保存面板选定）、
+                  <code>{name}</code> 文档主名、<code>{dir}</code> 文档所在目录、<code>{ext}</code> 扩展名。
+                  命令会原样执行，只添加你自己信任的命令。</span>
+                <div id="xcmd-list" class="xcmd-list"></div>
+              </div>
+              <div class="prefs-row prefs-actions">
+                <button id="xcmd-add" class="prefs-btn">添加命令</button>
+                <button id="xcmd-pandoc" class="prefs-btn">填入 pandoc 预设</button>
+              </div>
+            </details>
+          </section>
+
+          <section class="prefs-pane" data-pane="keys">
+            <div class="prefs-row keys-tools">
+              <input id="keys-filter" class="prefs-text" type="search" placeholder="搜索命令或快捷键" spellcheck="false">
+              <button id="keys-reset-all" class="prefs-btn" type="button">全部恢复默认</button>
+            </div>
+            <div class="prefs-note keys-hint">点右边的快捷键，再按下新的组合，Esc 取消。新组合已被别的命令占用时，会从那个命令上移过来，可以撤销。复制、粘贴、撤销、退出等系统快捷键不能更改。</div>
+            <div id="keys-list" class="keys-list"></div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="wc-pop" class="wc-pop" aria-hidden="true">
+    <div class="wc-row wc-pick" data-wc="words" role="menuitemradio"><i class="wc-check"></i><span>字</span><b id="wc-words">0</b></div>
+    <div class="wc-row wc-pick" data-wc="chars" role="menuitemradio"><i class="wc-check"></i><span>字符</span><b id="wc-chars">0</b></div>
+    <div class="wc-row wc-pick" data-wc="lines" role="menuitemradio"><i class="wc-check"></i><span>行</span><b id="wc-lines">0</b></div>
+    <div class="wc-row wc-pick" data-wc="time" role="menuitemradio"><i class="wc-check"></i><span>阅读时间</span><b id="wc-time">0 分钟</b></div>
+    <div class="wc-row"><i class="wc-check"></i><span>段落</span><b id="wc-paras">0</b></div>
+    <div class="wc-row wc-sel"><i class="wc-check"></i><span>选区</span><b id="wc-sel">—</b></div>
+  </div>
+
+  <div id="palette" class="ovl" aria-hidden="true">
+    <div class="ovl-box">
+      <input id="palette-q" class="ovl-input" type="text" placeholder="跳到文件（模糊搜索）" spellcheck="false" autocomplete="off">
+      <div id="palette-list" class="ovl-list"></div>
+    </div>
+  </div>
+
+  <div id="gsearch" class="ovl" aria-hidden="true">
+    <div class="ovl-box gs-box">
+      <input id="gs-q" class="ovl-input" type="text" placeholder="在整个文件夹里搜索（⌘⇧F）" spellcheck="false" autocomplete="off">
+      <div class="gs-opts">
+        <button id="gs-case" class="fb-btn fb-toggle" title="区分大小写">Aa</button>
+        <button id="gs-word" class="fb-btn fb-toggle" title="全词匹配">⌷</button>
+        <button id="gs-regex" class="fb-btn fb-toggle" title="正则">.*</button>
+        <span id="gs-count" class="gs-count"></span>
+      </div>
+      <div id="gs-list" class="ovl-list gs-list"></div>
+    </div>
+  </div>
+
+  <div id="ctxmenu" class="ctxmenu" aria-hidden="true"></div>
+
+  <dialog id="draft-recovery" class="draft-recovery" aria-labelledby="draft-heading">
+    <h2 id="draft-heading">恢复未保存的草稿</h2>
+    <select id="draft-list" size="2" aria-label="待恢复的草稿"></select>
+    <pre id="draft-preview" tabindex="0" aria-label="草稿预览"></pre>
+    <div class="tbl-dlg-actions">
+      <form method="dialog"><button class="tbl-dlg-btn">稍后处理</button></form>
+      <button id="draft-discard" class="tbl-dlg-btn" type="button">丢弃草稿</button>
+      <button id="draft-restore" class="tbl-dlg-btn primary" type="button">恢复草稿</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/migrate.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/lang/en.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/mhchem.min.js"></script>
+  <script src="js/md.js"></script>
+  <script src="js/inline.js"></script>
+  <script src="js/emoji.js"></script>
+  <script src="js/quickinsert.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/yaml.js"></script>
+  <script src="js/xcmd.js"></script>
+  <script src="js/code.js"></script>
+  <script src="js/dropfile.js"></script>
+  <script src="js/docx.js"></script>
+  <script src="js/odt.js"></script>
+  <script src="js/textfmt.js"></script>
+  <script src="js/infmt.js"></script>
+  <script src="js/importer.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/doc.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/fnpop.js"></script>
+  <script src="js/wikilink.js"></script>
+  <script src="js/workbench.js"></script>
+  <script src="js/imgman.js"></script>
+  <script src="js/eol.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/caret.js"></script>
+  <script src="js/spell.js"></script>
+  <script src="js/typography.js"></script>
+  <script src="js/tabs.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/srcmode.js"></script>
+  <script src="js/table.js"></script>
+  <script src="js/split.js"></script>
+  <script src="js/commands.js"></script>
+  <script src="js/keys.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
