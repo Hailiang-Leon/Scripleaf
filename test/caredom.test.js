@@ -125,7 +125,7 @@ const TEST = `
     var t = ta();
     var g = Caret.measure(t);
     ok('拿到测量结果', !!g && g.height > 0, JSON.stringify(g));
-    ok('行高与 CSS 一致', Math.abs(g.height - parseFloat(getComputedStyle(t).lineHeight)) <= 0.6,
+    ok('布局行高与 CSS 声明相差不到 1px', Math.abs(g.height - parseFloat(getComputedStyle(t).lineHeight)) < 1,
       px(g.height) + ' vs ' + getComputedStyle(t).lineHeight);
     ok('长段确实折行了（不止一行）', t.scrollHeight > g.height * 1.8,
       'scrollH=' + px(t.scrollHeight) + ' lineH=' + px(g.height));

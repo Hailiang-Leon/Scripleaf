@@ -100,12 +100,6 @@
     d.style.width = Math.max(0, ta.clientWidth) + 'px';
   }
 
-  function lineHeightOf(ta, spanH) {
-    var lh = parseFloat(getComputedStyle(ta).lineHeight);
-    if (lh > 0) return lh;
-    return spanH > 0 ? spanH : 20;
-  }
-
   /* 光标行的位置（相对首行行盒顶）与行高。
    *
    * 坑：mark 是 inline 盒，它的 getBoundingClientRect().top 是**字形顶**，
@@ -138,11 +132,18 @@
     var mk = document.createElement('span');
     mk.textContent = '\u200b';
     d.appendChild(mk);
+    // Measure a separate line box because WebKit may lay out a fractional
+    // CSS line-height at a whole-pixel height.
+    var lineBox = document.createElement('div');
+    lineBox.style.position = 'absolute';
+    lineBox.textContent = '\u200b';
+    d.appendChild(lineBox);
     var zr = zero.getBoundingClientRect();
     var mr = mk.getBoundingClientRect();
     var top = mr.top - zr.top;
     if (!isFinite(top) || top < 0) top = 0;
-    return { top: top, height: lineHeightOf(ta, mr.height || zr.height) };
+    var height = lineBox.getBoundingClientRect().height;
+    return { top: top, height: height || mr.height || zr.height || 20 };
   }
 
   /* 把光标行钉到滚动容器的垂直中间。返回是否真的滚了（用来省掉多余的重排） */

@@ -793,6 +793,9 @@ textarea.src {
   border: 0; outline: 0; margin: 0;
   /* 字号跟偏好里的「代码字号」和视图缩放走（缩放用变量而不是 zoom：这两层是叠在一起绝对定位的） */
   font-family: var(--font-mono); font-size: calc(var(--code-size, calc(var(--base-size, 15.5px) * .83)) * var(--zoom, 1)); line-height: 1.7;
+  /* WebKit can round fractional line heights during layout. Use the same
+     whole-pixel value for the native textarea and the highlight rows. */
+  line-height: round(nearest, 1.7em, 1px);
   tab-size: var(--tab-size, 4); white-space: pre;
 }
 #source-area {
