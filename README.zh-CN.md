@@ -41,15 +41,15 @@ codesign --verify --deep --strict build/Scripleaf.app
 
 ### 安装应用包
 
-如果已经从可信来源取得构建包，可将 `Scripleaf.app` 移到 `/Applications`。当前构建使用 ad-hoc 签名，不是 Developer ID 签名，也没有 Apple 公证。可信下载在首次打开后被 macOS 拦截时，可到**系统设置 → 隐私与安全性 → 仍要打开**核对并处理。
+在 [GitHub 最新发布页](https://github.com/Hailiang-Leon/Scripleaf/releases/latest)下载 macOS arm64 ZIP。解压后将 `Scripleaf.app` 移到「应用程序」（`/Applications`）。应用需要搭载 Apple Silicon 的 Mac 和 macOS 13 或更高版本。发布包使用 ad-hoc 签名，未经过 Apple 公证。可信下载在首次打开后被 macOS 拦截时，可到**系统设置 → 隐私与安全性 → 仍要打开**核对并处理。
 
-源码中也包含面向已知 GitHub 发布仓库的安装脚本：
+也可以在本地仓库目录运行以下命令，下载并安装最新版本：
 
 ```bash
-SCRIPLEAF_REPO=owner/repository ./install.sh
+SCRIPLEAF_REPO=Hailiang-Leon/Scripleaf ./install.sh
 ```
 
-请将 `owner/repository` 替换为实际仓库。该脚本要求仓库已有包含应用 ZIP 的 Release，不负责构建或发布；安装前会验证应用签名，并先准备新版本再替换。本文不假定某个发布地址，也不表示当前一定存在可下载版本。
+安装脚本会验证应用签名，并在替换已有安装前准备好新版本。
 
 ### 体验编辑器
 
@@ -345,7 +345,7 @@ node test/runall.js table math
 ## 已知限制
 
 - **平台**：仅 macOS。默认构建为 arm64，不是 Universal；本文不将 Intel 或其他操作系统列为已验证的发布目标。
-- **分发**：使用 ad-hoc 签名，不声称已经公证或已有公开发布包。
+- **分发**：GitHub 发布包使用 ad-hoc 签名，未经过 Apple 公证。
 - **Markdown**：不是完整 CommonMark 或 LaTeX 实现；缩进式代码块不支持，请使用围栏。部分块仍需源码编辑，分栏表格不能直接修改。
 - **格式转换**：导入导出按结构转换，能力因格式而异。DOCX/ODT 公式是文本而非原生公式对象，ePub 使用简化公式渲染；Word 目录域可能需要更新，PDF 书签依赖标题与渲染文字的匹配。
 - **图片**：导出不会自动下载远程图片。需要内嵌时请先下载到本地；无法读取的资源可能变成占位，HTML 中保留的远程地址仍可能依赖网络。本地图片授权限制同样适用于导出。

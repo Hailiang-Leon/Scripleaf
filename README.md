@@ -41,15 +41,15 @@ codesign --verify --deep --strict build/Scripleaf.app
 
 ### Install an application bundle
 
-If you have obtained a build from a source you trust, move `Scripleaf.app` to `/Applications`. These builds use ad-hoc signing, not Developer ID signing or Apple notarization. If macOS blocks a trusted download after the first launch attempt, review **System Settings → Privacy & Security → Open Anyway**.
+Download the macOS arm64 ZIP from the [latest GitHub Release](https://github.com/Hailiang-Leon/Scripleaf/releases/latest). Extract the ZIP and move `Scripleaf.app` to `/Applications`. The app requires Apple Silicon and macOS 13 or later. Release builds use ad-hoc signing and have not been notarized by Apple. If macOS blocks a trusted download after the first launch attempt, review **System Settings → Privacy & Security → Open Anyway**.
 
-The source tree also includes an installer for a known GitHub publishing repository:
+To download and install the latest release from a local checkout, run:
 
 ```bash
-SCRIPLEAF_REPO=owner/repository ./install.sh
+SCRIPLEAF_REPO=Hailiang-Leon/Scripleaf ./install.sh
 ```
 
-Replace `owner/repository` with the actual repository. The script requires a published release containing an application ZIP; it does not build or publish a release. It verifies the bundle's signature and stages the replacement before installation. This README does not assume a particular release URL or that a release is currently available.
+The installer verifies the bundle's signature and prepares the new version before replacing an existing installation.
 
 ### Try the editor
 
@@ -345,7 +345,7 @@ Use the current command output for pass/fail totals.
 ## Limitations
 
 - **Platform:** macOS only. The default build is arm64, not Universal; Intel and other operating systems are not verified release targets here.
-- **Distribution:** ad-hoc signed; no claim of notarization or an available public release.
+- **Distribution:** GitHub release builds are ad-hoc signed and have not been notarized by Apple.
 - **Markdown:** this is not a complete CommonMark or LaTeX implementation. Indented code blocks are not supported; use fences. Some blocks still edit as source, and split-view tables are not directly editable.
 - **Format conversion:** import/export is structural and format-dependent. DOCX/ODT math is text rather than native equation objects; ePub uses simplified formula rendering. Word TOC fields may need updating. PDF bookmarks rely on matching headings to rendered text.
 - **Images:** exports do not automatically download remote images. Download them locally first when embedding is needed; unreadable resources may become placeholders, while remote links in HTML can still require a network connection. Local-image permission boundaries apply to exports too.
