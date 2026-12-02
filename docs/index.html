@@ -55,20 +55,25 @@
         <h2 id="demo-title" data-zh="看看编辑器怎么用">Inside the editor</h2>
         <p data-zh="用同一篇笔记，演示三种常用操作。">Three short demos using the same sample notes.</p>
       </div>
-      <div class="demo-grid">
-        <div class="demo-options" id="demo-options" aria-label="Choose a demo">
-          <button type="button" data-demo="live" aria-pressed="true" aria-controls="demo-screen" data-zh="行内实时预览">Inline live preview</button>
-          <button type="button" data-demo="split" aria-pressed="false" aria-controls="demo-screen" data-zh="源码与预览分栏">Source and preview</button>
-          <button type="button" data-demo="insert" aria-pressed="false" aria-controls="demo-screen" data-zh="快捷插入">Quick insert</button>
-        </div>
-        <figure class="demo-screen" id="demo-screen">
+      <figure class="demo-screen">
+        <div class="demo-window" id="demo-window">
           <img id="demo-image" src="screenshots/live-preview.png" width="2240" height="1340" alt="The inline preview reveals Markdown markers around the text being edited.">
-          <figcaption>
-            <span id="demo-description" aria-live="polite">Move the caret into formatted text to reveal its Markdown markers.</span>
-            <button type="button" id="demo-play" class="play" aria-pressed="false" hidden>Play demo</button>
-          </figcaption>
-        </figure>
-      </div>
+        </div>
+        <figcaption>
+          <div class="demo-caption" id="demo-caption" aria-live="off">
+            <div class="demo-caption-heading">
+              <strong id="demo-name">Inline live preview</strong>
+              <span id="demo-position" hidden></span>
+            </div>
+            <p id="demo-description">Move the caret into formatted text to reveal its Markdown markers.</p>
+          </div>
+          <div class="demo-controls" id="demo-controls" hidden>
+            <button type="button" id="demo-previous" aria-controls="demo-window" data-zh="上一段">Previous</button>
+            <button type="button" id="demo-play" class="play" aria-controls="demo-window">Pause</button>
+            <button type="button" id="demo-next" aria-controls="demo-window" data-zh="下一段">Next</button>
+          </div>
+        </figcaption>
+      </figure>
     </section>
 
     <section class="features" id="features" aria-labelledby="features-title">

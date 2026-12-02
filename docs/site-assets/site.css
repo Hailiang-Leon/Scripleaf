@@ -67,16 +67,18 @@ h1 { font-size: clamp(3.2rem, 5.85vw, 6.35rem); line-height: .96; }
 .section-heading { margin-bottom: clamp(1.7rem, 4vw, 3rem); }
 h2 { font-size: clamp(2.4rem, 5vw, 4.3rem); line-height: 1.04; text-wrap: balance; }
 .section-heading p { color: var(--muted); margin-top: .8rem; }
-.demo-grid { display: grid; gap: clamp(1.6rem, 4vw, 3.3rem); grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); align-items: start; }
-.demo-options { display: grid; gap: .45rem; }
-.demo-options button { border: 1px solid transparent; padding: .85rem 1rem; text-align: left; background: transparent; color: var(--ink); font-weight: 650; border-radius: .5rem; cursor: pointer; }
-.demo-options button:hover { border-color: var(--border); }
-.demo-options button[aria-pressed="true"] { border-color: #b7c7af; background: #e4edda; }
-.demo-screen { overflow: hidden; border: 1px solid var(--border); border-radius: .9rem; background: var(--paper); box-shadow: 0 .7rem 2rem #29442d0d; }
-.demo-screen img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: contain; background: #e9eee2; }
-.demo-screen figcaption { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .85rem 1.1rem; border-top: 1px solid var(--border); }
-.play { flex: 0 0 auto; background: var(--forest); color: var(--light-text); border: 1px solid transparent; border-radius: .4rem; cursor: pointer; padding: .42rem .8rem; font-size: .88rem; font-weight: 650; }
-.play:hover { background: #285143; }
+.demo-screen { max-width: 63rem; margin-inline: auto; overflow: hidden; border: 1px solid var(--border); border-radius: .9rem; background: var(--paper); box-shadow: 0 .7rem 2rem #29442d0d; }
+.demo-window { overflow: hidden; position: relative; aspect-ratio: 45 / 28; background: #e9eee2; }
+.demo-window img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #e9eee2; }
+.demo-screen figcaption { display: flex; justify-content: space-between; align-items: center; gap: .9rem 1.25rem; padding: .95rem 1.2rem; border-top: 1px solid var(--border); }
+.demo-caption-heading { display: flex; align-items: baseline; gap: .65rem; }
+.demo-caption-heading span { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .88rem; }
+.demo-caption p { color: var(--muted); }
+.demo-controls { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.demo-controls button { border: 1px solid var(--border); border-radius: .4rem; padding: .42rem .8rem; min-height: 2.75rem; background: transparent; color: var(--ink); cursor: pointer; font-size: .88rem; font-weight: 650; }
+.demo-controls button:hover { background: #e4edda; }
+.demo-controls .play { min-width: 5.2rem; background: var(--forest); color: var(--light-text); border-color: var(--forest); }
+.demo-controls .play:hover { background: #285143; }
 
 .features { background: #eaf0e3; border-block: 1px solid var(--border); padding-block: clamp(3.7rem, 7.5vw, 6rem); }
 .feature-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.4rem); }
@@ -97,8 +99,6 @@ h2 { font-size: clamp(2.4rem, 5vw, 4.3rem); line-height: 1.04; text-wrap: balanc
   .hero-grid { grid-template-columns: 1fr; }
   .hero-copy { max-width: 42rem; }
   .hero-screen { max-width: 45rem; }
-  .demo-grid { grid-template-columns: 1fr; }
-  .demo-options { display: flex; flex-wrap: wrap; }
   .download-panel { grid-template-columns: 1fr; }
   .download-actions { justify-self: start; text-align: left; }
 }
@@ -108,8 +108,6 @@ h2 { font-size: clamp(2.4rem, 5vw, 4.3rem); line-height: 1.04; text-wrap: balanc
   .masthead-inner { flex-wrap: wrap; justify-content: space-between; gap: .65rem; padding-block: .8rem; }
   .navigation { order: 2; width: 100%; margin-left: 0; flex-wrap: wrap; gap: .45rem 1.25rem; }
   .feature-list { grid-template-columns: 1fr; }
-  .demo-options { display: grid; grid-template-columns: 1fr; }
-  .demo-options button { padding: .56rem .8rem; }
   .demo-screen figcaption, .footer { align-items: flex-start; flex-direction: column; }
 }
 

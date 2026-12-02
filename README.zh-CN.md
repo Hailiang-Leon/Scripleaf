@@ -1,6 +1,6 @@
 # Scripleaf
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [官方网站](https://hailiang-leon.github.io/Scripleaf/)
 
 免费的开源 macOS Markdown 编辑器。原生外壳使用 Swift/AppKit 和系统 WKWebView，前端为纯 HTML、CSS 与 JavaScript，不使用 Electron、npm 或打包器。
 

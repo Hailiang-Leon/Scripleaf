@@ -1,6 +1,6 @@
 # Scripleaf
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md) · [Official website](https://hailiang-leon.github.io/Scripleaf/)
 
 A free, open-source Markdown editor for macOS. A Swift/AppKit shell uses the system WKWebView; the frontend is plain HTML, CSS and JavaScript, with no Electron, npm or bundler.
 
