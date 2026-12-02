@@ -1,5 +1,41 @@
 'use strict';
 
+const macDownloads = document.querySelectorAll('[data-macos-download]');
+
+async function updateMacDownloads() {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetch('https://api.github.com/repos/Hailiang-Leon/Scripleaf/releases/latest', {
+      cache: 'no-cache',
+      signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const release = await response.json();
+    const asset = release.assets.find(({ name, browser_download_url: url }) =>
+      /^Scripleaf-.+-macos-arm64\.zip$/.test(name) &&
+      url.startsWith('https://github.com/Hailiang-Leon/Scripleaf/releases/download/')
+    );
+    if (asset) {
+      for (const link of macDownloads) link.href = asset.browser_download_url;
+    }
+  } catch {
+    // Keep the known ZIP links when the release API cannot be reached.
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+const latestDownload = updateMacDownloads();
+for (const link of macDownloads) {
+  link.addEventListener('click', async (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    await latestDownload;
+    window.location.assign(link.href);
+  });
+}
+
 const demos = [
   {
     id: 'live',
