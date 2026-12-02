@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122a22">
+  <meta name="description" content="Scripleaf is a free, open-source Markdown editor for macOS with inline live preview, folder workspaces, and split view.">
+  <title>Scripleaf — Markdown editor for macOS</title>
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="site-assets/site.css">
+  <script defer src="site-assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-zh="跳到主要内容">Skip to content</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="./" aria-label="Scripleaf">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Scripleaf</span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <a href="#demo" data-zh="演示">Demo</a>
+        <a href="#features" data-zh="功能">Features</a>
+        <a href="https://github.com/Hailiang-Leon/Scripleaf">GitHub</a>
+        <a class="nav-download" href="#download" data-zh="下载">Download</a>
+      </nav>
+      <button class="locale" type="button" id="locale" aria-label="切换到简体中文" hidden>中文</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow" data-zh="macOS 上的开源 Markdown 编辑器">Open-source Markdown editor for macOS</p>
+          <h1 id="hero-title" data-zh="专注写作，本地保存。">Write in Markdown.<br>Keep it local.</h1>
+          <p class="hero-summary" data-zh="在正文中直接编辑排版后的文字，用文件夹整理笔记，随时切到源码或分栏预览。">Edit in a live preview, organize notes in folders, and switch to source or split view as you write.</p>
+          <div class="hero-actions">
+            <a class="button button-lime" href="#download" data-zh="下载 macOS 版">Download for macOS</a>
+            <a class="hero-secondary" href="#demo" data-zh="观看界面演示">Watch a demo</a>
+          </div>
+          <p class="compatibility" data-zh="Apple Silicon · macOS 13 或更高版本">Apple Silicon · macOS 13 or later</p>
+        </div>
+        <figure class="hero-screen">
+          <div class="hero-image">
+            <img src="screenshots/live-preview.png" width="2240" height="1340" alt="Scripleaf editing Coastal Field Notes with open tabs, a file tree, and a rendered table and equation." data-alt-zh="Scripleaf 正在编辑示例笔记，显示标签页、文件树、表格和公式。">
+          </div>
+          <figcaption data-zh="用工作区打开多篇笔记，在正文中直接编辑。">Open notes in a workspace and edit right in the document.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="demo shell" id="demo" aria-labelledby="demo-title">
+      <div class="section-heading">
+        <h2 id="demo-title" data-zh="看看编辑器怎么用">Inside the editor</h2>
+        <p data-zh="用同一篇笔记，演示三种常用操作。">Three short demos using the same sample notes.</p>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-options" id="demo-options" aria-label="Choose a demo">
+          <button type="button" data-demo="live" aria-pressed="true" aria-controls="demo-screen" data-zh="行内实时预览">Inline live preview</button>
+          <button type="button" data-demo="split" aria-pressed="false" aria-controls="demo-screen" data-zh="源码与预览分栏">Source and preview</button>
+          <button type="button" data-demo="insert" aria-pressed="false" aria-controls="demo-screen" data-zh="快捷插入">Quick insert</button>
+        </div>
+        <figure class="demo-screen" id="demo-screen">
+          <img id="demo-image" src="screenshots/live-preview.png" width="2240" height="1340" alt="The inline preview reveals Markdown markers around the text being edited.">
+          <figcaption>
+            <span id="demo-description" aria-live="polite">Move the caret into formatted text to reveal its Markdown markers.</span>
+            <button type="button" id="demo-play" class="play" aria-pressed="false" hidden>Play demo</button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="features" id="features" aria-labelledby="features-title">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="features-title" data-zh="从随手笔记到完整文档">From quick notes to finished documents</h2>
+        </div>
+        <div class="feature-list">
+          <article>
+            <span class="feature-mark" aria-hidden="true">⌘</span>
+            <h3 data-zh="管理你的笔记">Organize your workspace</h3>
+            <p data-zh="打开一个文件夹，用标签页切换文档，通过文件树、大纲、搜索和反向链接找到所需内容。">Open a folder, switch between tabs, and find what you need with the file tree, outline, search, and backlinks.</p>
+          </article>
+          <article>
+            <span class="feature-mark" aria-hidden="true">∑</span>
+            <h3 data-zh="写复杂内容">Work with technical content</h3>
+            <p data-zh="直接编辑表格，书写 KaTeX 公式和化学式，预览 Mermaid 图表和带语法高亮的代码。">Edit tables in place, write KaTeX equations and chemical formulas, and render Mermaid diagrams and highlighted code.</p>
+          </article>
+          <article>
+            <span class="feature-mark" aria-hidden="true">.md</span>
+            <h3 data-zh="随时导出分享">Share your work</h3>
+            <p data-zh="笔记以本地 Markdown 文件保存，可导出为 PDF、HTML、Word、ePub 等格式。">Keep your notes as local Markdown files and export finished documents to PDF, HTML, Word, ePub, and other formats.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download shell" id="download" aria-labelledby="download-title">
+      <div class="download-panel">
+        <div>
+          <h2 id="download-title" data-zh="下载 Scripleaf">Get Scripleaf</h2>
+          <p data-zh="免费开源。适用于搭载 Apple Silicon 的 Mac，需要 macOS 13 或更高版本。">Free and open source. Requires an Apple Silicon Mac with macOS 13 or later.</p>
+          <p class="install-note" data-zh="下载 arm64 ZIP，解压并将 Scripleaf.app 移到「应用程序」。发布包使用 ad-hoc 签名，未经过 Apple 公证。">Download the arm64 ZIP, then unzip it and move Scripleaf.app to Applications. Release builds are ad-hoc signed and have not been notarized by Apple.</p>
+        </div>
+        <div class="download-actions">
+          <a class="button button-lime" href="https://github.com/Hailiang-Leon/Scripleaf/releases/latest" data-zh="下载最新版本">Download latest release</a>
+          <a href="https://github.com/Hailiang-Leon/Scripleaf/blob/main/README.md#install-and-build" data-href-zh="https://github.com/Hailiang-Leon/Scripleaf/blob/main/README.zh-CN.md#安装与构建" data-zh="安装与构建说明">Installation and build instructions</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <a class="brand" href="./">
+      <img src="icon.png" alt="" width="25" height="25">
+      <span>Scripleaf</span>
+    </a>
+    <div class="footer-links">
+      <a href="https://github.com/Hailiang-Leon/Scripleaf" data-zh="查看源码">Source code</a>
+      <a href="https://github.com/Hailiang-Leon/Scripleaf/issues" data-zh="问题反馈">Report an issue</a>
+      <a href="https://github.com/Hailiang-Leon/Scripleaf/blob/main/LICENSE" data-zh="MIT 许可证">MIT License</a>
+    </div>
+  </footer>
+</body>
+</html>
